@@ -17,6 +17,7 @@ var was_aiming := false
 var target_valid := false
 var target := Vector3.ZERO
 var home := Vector3.ZERO
+var fall_limit := -15.0
 var mouse_pitch := 0.0
 var left_ctrl_held := false
 var help_label: Label
@@ -72,7 +73,7 @@ func _ready() -> void:
 		head.position.y = 1.7
 		origin.add_child(head)
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	head.far = 2200
+	head.far = 3000
 	head.current = true
 	# Shader-only port of the tutorial's movement vignette; no image asset needed.
 	comfort_overlay = MeshInstance3D.new()
@@ -202,15 +203,21 @@ func _physics_process(delta: float) -> void:
 				snap_turn(-signf(turn) * deg_to_rad(30))
 				turn_latched = true
 			aiming = right.get_float("trigger") > 0.6
-		else:
-			# Tracking loss cancels teleport instead of acting like a trigger release.
+		# A controller can stay connected with a stale aim pose. Keep the stick
+		# usable, but never treat tracking loss as a release over the old target.
+		if not right.get_is_active() or not right.get_has_tracking_data():
+			aiming = false
 			target_valid = false
 		# Bring the collision capsule under the tracked head without moving the view.
 		var offset := head.global_position - global_position
 		offset.y = 0
-		var previous := global_position
-		move_and_collide(offset)
-		origin.global_position -= global_position - previous
+		if not offset.is_zero_approx():
+			var previous := global_position
+			move_and_collide(offset)
+			# Floor collision recovery can also move the body vertically. Only
+			# compensate room-scale motion on X/Z so eye height cannot drift.
+			var actual := global_position - previous
+			origin.global_position -= Vector3(actual.x, 0, actual.z)
 		var tracked_height := clampf(head.global_position.y - global_position.y, 0.7, 2.2)
 		capsule.shape.height = tracked_height
 		capsule.position.y = tracked_height * 0.5 + 0.03
@@ -227,7 +234,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0
 	move_and_slide()
 	update_vignette(Vector2(velocity.x, velocity.z).length() > 0.05, delta)
-	if global_position.y < -15:
+	if global_position.y < fall_limit:
 		reset_home()
 	if aiming:
 		update_teleport(right if xr_active else head)
@@ -263,4 +270,7 @@ func update_teleport(pointer: Node3D) -> void:
 	if not hit.is_empty() and hit.normal.y >= 0.85 and hit.collider.collision_layer == 1 and landing_clear(hit.position):
 		target = hit.position
 		target_valid = true
-		marker.global_position = target + Vector3.UP * 0.04
+		# Keep the landing ring tangent to slopes and above the visual road layers.
+		var normal: Vector3 = hit.normal.normalized()
+		marker.global_basis = Basis(Quaternion(Vector3.UP, normal))
+		marker.global_position = target + normal * 0.15

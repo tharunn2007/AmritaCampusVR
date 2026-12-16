@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amrita Campus VR · Building review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#173546;background:#f7f8f5;font:15px/1.42 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,p{margin:0}h1{font-size:22px;letter-spacing:-.6px}h2{font-size:20px;letter-spacing:-.45px;line-height:1.23;overflow-wrap:anywhere}
+header,footer,.row,.tools,.key{display:flex;align-items:center;gap:12px;justify-content:space-between}
+header{background:#143343;color:white;padding:17px 24px}header small{color:#b8d6cf}small,.label,footer{font-size:12px}
+.label{text-transform:uppercase;font-weight:650;letter-spacing:1px}.quiet,footer{color:#506a72}
+main{display:grid;grid-template-columns:1fr 400px;min-height:620px;height:calc(100dvh - 124px)}
+section{min-width:0;display:flex;flex-direction:column;background:#e4e7db}
+.tools,.key{padding:12px 18px;background:#fff;flex-wrap:wrap}.tools{border-bottom:1px solid #d7dfdb}
+.key{font-size:13px;justify-content:flex-start;gap:17px;border-top:1px solid #d7dfdb}.item{display:inline-flex;align-items:center;gap:6px}
+.dot{background:var(--c);width:11px;height:11px;border-radius:2px;display:inline-block}
+button,input,select{font:inherit;color:inherit;cursor:pointer;border:1px solid #bfcfce;border-radius:6px;background:#fff;padding:7px 12px}
+button:hover,button:focus-visible{background:#edf5f2}button[aria-pressed=true]{background:#195747;color:white}
+svg{width:100%;height:100%;min-height:0;display:block;flex:1}svg .building{cursor:pointer;stroke:#fff;stroke-width:.6;vector-effect:non-scaling-stroke}
+svg .building:hover,svg .building.active{stroke:#102f40;stroke-width:2.3;fill:#234d63}
+svg .faded{opacity:.19}#locators{pointer-events:none}aside{display:flex;flex-direction:column;min-height:0;background:white;border-left:1px solid #d7dfdb}
+article{padding:19px 22px 15px;border-bottom:1px solid #d7dfdb}article .label{color:#467266;margin-bottom:7px}
+#name{font-size:12px;overflow-wrap:anywhere;user-select:all;color:#647981;display:block;margin:4px 0 13px}
+.measures{display:grid;grid-template-columns:repeat(3,1fr);margin:4px 0 12px;gap:12px}
+.measures b{display:block;font-size:18px}#base{font-weight:600;color:#215c50}
+table{width:100%;font-size:13px;border-collapse:collapse;margin:12px 0 0}th,td{text-align:right;padding:5px 0}
+th{color:#61747b;font-weight:500;font-size:12px;border-bottom:1px solid #d7dfdb}
+th:first-child,td:first-child{text-align:left}td:first-child{font-weight:600}.low{color:#007683}.high{color:#a1373e}
+nav{padding:15px 18px 10px;background:#f6f8f7;border-bottom:1px solid #d7dfdb}
+input,select{font-size:14px;min-width:0}input{flex:1;cursor:text}nav p{margin-top:10px;font-size:12px}
+#list{overflow:auto;flex:1}#list button{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:none;border-radius:0;text-align:left;padding:10px 18px;border-bottom:1px solid #edf1ee;font-size:14px}
+#list span{overflow-wrap:anywhere}#list strong{white-space:nowrap}#list button.selected{color:#123e3b;background:#e1efeb;box-shadow:inset 4px 0 #257768}
+footer{flex-wrap:wrap;padding:12px 20px;border-top:1px solid #d7dfdb}a{color:#36685e}
+@media(max-width:850px){main{display:block;height:auto}header,footer,.tools{flex-wrap:wrap;padding:12px 16px}section{height:65vh;min-height:420px}aside{border:0}#list{max-height:350px;flex:auto}h1{font-size:19px}.key{gap:9px}.tools button{font-size:13px}}
+</style>
+<header><div><small class="label">Amrita Campus VR</small><h1>Building review</h1></div><div><b id="count"></b><br><small>Gap or burial exceeds @@TOL@@ m at any point</small></div></header>
+<main>
+<section>
+ <div class="tools"><span class="quiet">@@FIT@@</span><div class="row"><button id="focus" aria-pressed="false">Zoom to building</button><button id="all">Full campus</button></div></div>
+ <svg id="map" xmlns="http://www.w3.org/2000/svg" viewBox="@@BOX@@" aria-label="Campus footprints coloured by maximum height difference" preserveAspectRatio="xMidYMid meet">
+@@MAP@@
+ <g id="locators" fill="#1ac0cd" stroke="#fff" stroke-width="1.8"><circle id="gap" r="6"/><path fill="#d3354a" id="burial" d="M0 -8L8 0 0 8 -8 0Z"/></g>
+ </svg>
+ <div class="key"><b>Maximum difference</b><span class="item"><i class="dot" style="--c:#287a69"></i>Within tolerance</span><span class="item"><i class="dot" style="--c:#e6ae42"></i>Up to 1 m</span><span class="item"><i class="dot" style="--c:#d26d38"></i>1–2 m</span><span class="item"><i class="dot" style="--c:#a33840"></i>Over 2 m</span></div>
+</section>
+<aside>
+ <article aria-live="polite">
+  <div class="label">Selected building</div><h2 id="title"></h2><code id="name"></code>
+  <small class="quiet">Terrain under the footprint · EGM2008 metres</small>
+  <div class="measures"><div><small>Minimum</small><b id="min"></b></div><div><small>Mean</small><b id="mean"></b></div><div><small>Maximum</small><b id="max"></b></div></div>
+  <p id="base"></p>
+  <table><thead><tr><th>Largest difference</th><th>Blender X</th><th>Blender Y</th></tr></thead><tbody>
+   <tr><td id="gapLabel" class="low"></td><td id="gapX"></td><td id="gapY"></td></tr>
+   <tr><td id="buryLabel" class="high"></td><td id="buryX"></td><td id="buryY"></td></tr>
+  </tbody></table>
+ </article>
+ <nav><div class="row"><input type="search" placeholder="Find a building or ID" id="search" aria-label="Find a building or ID"><select id="sort" aria-label="Sort buildings"><option value="worst">Largest first</option><option value="max_gap_m">Gap first</option><option value="max_burial_m">Burial first</option></select></div>
+ <p class="quiet" id="summary"></p></nav>
+ <div id="list"></div>
+</aside>
+</main>
+<footer><span>Select a footprint or list entry. Use the object name and local XY in Blender to inspect each marked spot.</span><a href="buildings.csv">Open full CSV</a></footer>
+<script>
+const rows=@@ROWS@@;
+const el=id=>document.getElementById(id), put=(id,value)=>el(id).textContent=value;
+const campus=el("map").getAttribute("viewBox"), n=v=>v.toFixed(2);
+const worst=r=>Math.max(r.max_gap_m,r.max_burial_m);
+const label=r=>r.building.slice(4).replaceAll("_"," ");
+let active=-1,zoom=false;
+rows.forEach((r,i)=>{r.index=i;r.worst=worst(r)});
+put("count",rows.filter(r=>r.flags!=="OK").length+" of "+rows.length+" buildings flagged");
+function select(i,scroll=false){
+ if(active>=0){el("b"+active).classList.remove("active");el("r"+active)?.classList.remove("selected")}
+ active=i;
+ const r=rows[i],foot=el("b"+i);
+ foot.classList.add("active");el("r"+i)?.classList.add("selected");
+ if(scroll)el("r"+i)?.scrollIntoView({block:"nearest"});
+ put("title",label(r));put("name",r.building);
+ for(const k of ["min","mean","max"])put(k,n(r[k+"_m"]));
+ put("base","Blender base Z   "+n(r.base_z_m)+" m");
+ put("gapLabel","● Gap   "+n(r.max_gap_m)+" m");put("buryLabel","◆ Burial   "+n(r.max_burial_m)+" m");
+ for(const axis of ["X","Y"]){
+  put("gap"+axis,n(r["gap_"+axis.toLowerCase()]));put("bury"+axis,n(r["burial_"+axis.toLowerCase()]));
+ }
+ const box=foot.getBBox(),width=Math.max(box.width,box.height,50)*1.7;
+ const view=[box.x+box.width/2-width/2,box.y+box.height/2-width/2,width,width];
+ el("map").setAttribute("viewBox",zoom?view.join(" "):campus);
+ for(const id of ["gap","burial"])el(id).setAttribute("transform","translate("+r[id+"_x"]+" "+(-r[id+"_y"])+") scale("+(zoom?width/780:1.7)+")");
+ el("focus").setAttribute("aria-pressed",String(zoom));
+}
+function refresh(){
+ const term=el("search").value.toLowerCase().replaceAll("_"," ").trim(),key=el("sort").value;
+ const subset=rows.filter(r=>r.building.toLowerCase().replaceAll("_"," ").includes(term)).sort((a,b)=>b[key]-a[key]);
+ el("list").replaceChildren();
+ for(const r of rows)el("b"+r.index).classList.toggle("faded",!subset.includes(r));
+ for(const r of subset){
+  const button=document.createElement("button"),name=document.createElement("span"),val=document.createElement("strong");
+  button.id="r"+r.index;name.textContent=label(r);val.textContent=n(r[key])+" m";
+  button.append(name,val);button.onclick=()=>select(r.index);el("list").append(button);
+ }
+ put("summary",subset.length?subset.length+" buildings · "+el("sort").selectedOptions[0].textContent:"No buildings match this search.");
+ if(subset.length)select(subset.some(r=>r.index===active)?active:subset[0].index);
+}
+el("map").onclick=e=>{
+ const shape=e.target.closest(".building");
+ if(!shape)return;
+ const i=Number(shape.dataset.row);
+ if(!el("r"+i)){el("search").value="";refresh()}
+ select(i,true);
+};
+el("focus").onclick=()=>{zoom=!zoom;select(active)};
+el("all").onclick=()=>{zoom=false;el("search").value="";refresh()};
+el("search").oninput=refresh;el("sort").onchange=refresh;refresh();
+</script>
+</html>
